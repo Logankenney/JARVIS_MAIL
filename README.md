@@ -24,6 +24,10 @@ npm test                  # 21 tests: engine, pipeline, log chain, Postman, serv
 For anything beyond your own machine, set `JARVIS_MAIL_TOKEN` (32+ random characters) and serve behind HTTPS.
 The server refuses to listen on a public address without it. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
+## Windows app
+
+`npm run build:desktop` makes `dist/JarvisMail-windows/JarvisMail.exe`: one file, its own window, this PC only. CI builds and self-tests it on every push. See [docs/WINDOWS.md](docs/WINDOWS.md).
+
 ## How quarantine decides
 
 | Verdict | Risk (highest of the three scores) | What happens |

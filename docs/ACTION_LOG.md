@@ -27,3 +27,8 @@ Controlled document **JM-004** · Rev 0 · Every build step, in order. Times UTC
 | JM-A021 | 09:19 | Logan: "once quarantined the file will be review by higher security and if deemed, it will be destroyed of all traces, the sender ip will be blocked" | Higher security review, destruction, IP block (D-027 to D-029, C-11, C-12). A demo-data bug found on the way: one look-alike sender had blocked all of example.com; fixed |
 | JM-A022 | 09:20 | Logan: "make his postbag smaller, blue and like the usps bags" | Postman Rev 1.1 (D-030) |
 | JM-A023 | 09:24 | Tests | 21 of 21 pass |
+| JM-A024 | 10:01 | Logan: "merge all pr's" | Merged (D-031). Jarvis repo CI did not run: GitHub reports a billing problem on the account |
+| JM-A025 | 10:02 | Logan: "make a standalone windows app and make sure it has a setitngs for account adding" | Settings screen (D-032); account rename, recolour and remove in the API and store; unblock now also clears domains and IPs |
+| JM-A026 | 10:07 | Logan: "build app" | Windows app built (D-033 to D-035): src/desktop.js, scripts/build-desktop.mjs, desktop/ (Install.cmd, Uninstall.cmd, README.txt, icon), src/cli.js split out of server.js, Windows build and self-test job in CI |
+| JM-A027 | 10:10 | Bug found by the tests | The new account route used a variable before it was set and answered 500. Fixed. The server test now always closes its server, so a failure can no longer hang the run |
+| JM-A028 | 10:20 | Tests | 22 of 22 pass. Built app self-test 15 of 15 on Linux; Settings add and remove driven in a real browser; a spent window code is refused |

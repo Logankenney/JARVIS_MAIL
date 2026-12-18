@@ -52,19 +52,52 @@ test('Postman learns the owner voice and refuses held mail', () => {
   assert.equal(suggest({ ...msg, folder: 'quarantine' }, p).blocked, true);
 });
 
-test('server refuses path traversal and sets security headers', async () => {
+test('server refuses path traversal and sets security headers', async (t) => {
   const app = createApp({ dataDir: tmp(), demo: false, env: {} });
   await new Promise(r => app.server.listen(0, '127.0.0.1', r));
+  t.after(() => { app.server.closeAllConnections(); app.server.close(); });
   const port = app.server.address().port;
   const res = await fetch(`http://127.0.0.1:${port}/..%2f..%2fpackage.json`);
   assert.equal(res.status, 404);
+  assert.equal((await fetch(`http://127.0.0.1:${port}/%2e%2e%5c..%5cpackage.json`)).status, 404);
   const ok = await fetch(`http://127.0.0.1:${port}/`);
   assert.equal(ok.status, 200);
   assert.match(ok.headers.get('content-security-policy'), /default-src 'self'/);
   assert.equal(ok.headers.get('x-frame-options'), 'DENY');
   const bad = await fetch(`http://127.0.0.1:${port}/api/scan`, { method: 'POST', body: 'x', headers: { 'content-type': 'text/plain' } });
   assert.equal(bad.status, 415);
-  app.server.close();
+});
+
+test('settings: accounts can be added, renamed and removed, and every change is logged', async (t) => {
+  const key = 'k'.repeat(40);
+  const app = createApp({ dataDir: tmp(), demo: true, env: {}, token: key });
+  await app.seed();
+  await new Promise(r => app.server.listen(0, '127.0.0.1', r));
+  t.after(() => { app.server.closeAllConnections(); app.server.close(); });
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  const call = (method, p, body, auth = key) => fetch(base + p, { method, headers: { authorization: `Bearer ${auth}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
+  assert.equal((await call('GET', '/api/accounts', null, 'wrong')).status, 401);
+  assert.equal((await call('POST', '/api/accounts', { address: 'not-an-address' })).status, 400);
+  const added = await call('POST', '/api/accounts', { address: 'New.Person@Gmail.com', label: 'New' });
+  assert.equal(added.status, 201);
+  const acct = await added.json();
+  assert.equal(acct.address, 'new.person@gmail.com');
+  assert.equal(acct.provider, 'gmail');
+  assert.equal((await call('POST', '/api/accounts', { address: 'new.person@gmail.com' })).status, 400, 'no duplicates');
+  const company = await call('POST', '/api/accounts', { address: 'me@acme-widgets.com', imap: { host: 'imap.acme-widgets.com', port: 993 }, smtp: { host: 'smtp.acme-widgets.com', port: 465 } });
+  assert.equal(company.status, 201);
+  assert.equal((await call('POST', '/api/accounts', { address: 'me2@acme-widgets.com', imap: { host: 'imap.acme-widgets.com', port: 143 } })).status, 400, 'unencrypted port refused');
+  assert.equal((await call('PATCH', `/api/accounts/${acct.id}`, { label: 'Renamed', color: '#123456', address: 'evil@x.com' })).status, 200);
+  const now = app.store.accounts().find(a => a.id === acct.id);
+  assert.deepEqual([now.label, now.color, now.address], ['Renamed', '#123456', 'new.person@gmail.com']);
+  const mailBefore = app.store.messages().length;
+  assert.equal((await call('DELETE', `/api/accounts/${acct.id}`)).status, 200);
+  assert.equal((await call('DELETE', `/api/accounts/${acct.id}`)).status, 404);
+  assert.equal(app.store.accounts().some(a => a.id === acct.id), false);
+  assert.equal(app.store.messages().length, mailBefore, 'removing an account deletes no mail');
+  const types = (await app.log.read()).map(e => e.type);
+  for (const want of ['account.add', 'account.update', 'account.remove']) assert.ok(types.includes(want), want);
+  assert.equal((await app.log.verify()).ok, true);
 });
 
 test('owner buttons: quarantine, report phish, spam and not spam', async () => {

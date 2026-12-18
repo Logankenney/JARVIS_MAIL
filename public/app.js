@@ -17,9 +17,18 @@ function h(tag, attrs = {}, ...kids) {
 
 const state = { folder: 'inbox', account: null, selected: null, accounts: [], counts: {}, query: '' };
 let token = sessionStorage.getItem('jm-token') || '';
+// The Windows app opens this window with a one-use code after '#', a part of the address that is never sent to a
+// server. The code is swapped once for this launch's key, kept for this window only, and wiped from the address.
+const desktopCode = location.hash.startsWith('#t=') ? location.hash.slice(3) : '';
+if (desktopCode) history.replaceState(null, '', location.pathname + location.search);
+const ready = desktopCode ? fetch('/desktop/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: desktopCode }) })
+  .then(r => r.json()).then(d => { if (d.token) { token = d.token; sessionStorage.setItem('jm-token', token); } }).catch(() => {}) : Promise.resolve();
+const isDesktop = Boolean(desktopCode) || sessionStorage.getItem('jm-desktop') === '1';
+if (desktopCode) sessionStorage.setItem('jm-desktop', '1');
 let mee = null;
 
 async function api(path, opts = {}) {
+  await ready;
   const res = await fetch(path, { ...opts, headers: { ...(opts.body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) } });
   if (res.status === 401) { await askToken(); return api(path, opts); }
   const data = await res.json().catch(() => ({}));
@@ -183,24 +192,74 @@ async function showDocLog() {
     h('div', {}, e.decision), h('div', { class: 'log' }, JSON.stringify(e.basis)))));
 }
 
-function addAccountDialog() {
+// Settings: every account in one place (add, rename, recolour, remove) and the lockout list.
+const COLORS = ['#ff5a36', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#14b8a6'];
+const STATUS = { demo: 'Sample account', 'needs-sign-in': 'Added. Sign-in arrives with live mail (phase 2).', 'needs-app-password': 'Added. Connection arrives with live mail (phase 2).', connected: 'Connected' };
+
+async function settingsDialog(focusAdd = false) {
   const d = $('#dialog'); d.replaceChildren();
-  const addr = h('input', { type: 'email', placeholder: 'you@company.com', required: true });
-  const label = h('input', { type: 'text', placeholder: 'Work, Personal…' });
-  const host = h('input', { type: 'text', placeholder: 'imap.company.com (company domains only)' });
-  const err = h('p', { class: 'muted' });
-  d.append(h('h3', {}, 'Add an account'),
-    h('p', { class: 'muted' }, 'Gmail and Microsoft accounts sign in with Google or Microsoft, so Jarvis Mail never sees your password. Company domains connect over encrypted IMAP.'),
-    h('label', {}, 'Email address'), addr, h('label', {}, 'Name in the sidebar'), label, h('label', {}, 'IMAP server (company domains)'), host, err,
-    h('div', { class: 'actions' },
-      h('button', { class: 'primary', onclick: async () => {
-        try {
-          await api('/api/accounts', { method: 'POST', body: JSON.stringify({ address: addr.value, label: label.value, imap: host.value ? { host: host.value, port: 993 } : undefined, smtp: host.value ? { host: host.value.replace(/^imap\./, 'smtp.'), port: 465 } : undefined }) });
-          d.close(); refreshSide();
-        } catch (e) { err.textContent = e.message; }
-      } }, 'Add'),
-      h('button', { class: 'ghost', onclick: () => d.close() }, 'Cancel')));
-  d.showModal();
+  const [accounts, providers, blocked, health] = await Promise.all([api('/api/accounts'), api('/api/providers'), api('/api/blocklist'), api('/api/health')]);
+  state.accounts = accounts;
+  const again = () => { refreshSide(); settingsDialog(); };
+
+  const rows = accounts.map(a => {
+    const name = h('input', { type: 'text', value: a.label || '', 'aria-label': `Name for ${a.address}`, maxlength: 40 });
+    const color = h('input', { type: 'color', value: a.color || '#555555', 'aria-label': `Colour for ${a.address}` });
+    const save = async () => { await api(`/api/accounts/${a.id}`, { method: 'PATCH', body: JSON.stringify({ label: name.value, color: color.value }) }); refreshSide(); };
+    name.addEventListener('change', save); color.addEventListener('change', save);
+    const remove = h('button', { class: 'ghost danger', onclick: async () => {
+      if (remove.dataset.sure !== '1') { remove.dataset.sure = '1'; remove.textContent = 'Remove: sure?'; return; }
+      await api(`/api/accounts/${a.id}`, { method: 'DELETE' });
+      if (state.account === a.address) await openFolder('inbox');
+      again();
+    } }, 'Remove');
+    return h('li', { class: 'set-row' }, color, h('div', { class: 'grow' }, name,
+      h('div', { class: 'muted small' }, `${a.address} · ${providers[a.provider]?.label || a.provider} · ${STATUS[a.status] || a.status}`)), remove);
+  });
+
+  const addr = h('input', { type: 'email', placeholder: 'you@gmail.com or you@company.com', autocomplete: 'off' });
+  const label = h('input', { type: 'text', placeholder: 'Work, Personal…', maxlength: 40 });
+  const imap = h('input', { type: 'text', placeholder: 'imap.company.com' });
+  const smtp = h('input', { type: 'text', placeholder: 'smtp.company.com' });
+  const company = h('div', { hidden: true }, h('label', {}, 'Incoming mail server (IMAP, encrypted, port 993)'), imap, h('label', {}, 'Outgoing mail server (SMTP, encrypted, port 465)'), smtp);
+  const hint = h('p', { class: 'muted small' }, 'Type the address and Jarvis Mail works out the rest.');
+  const err = h('p', { class: 'error', role: 'alert' });
+  addr.addEventListener('input', () => {
+    const dom = addr.value.split('@')[1]?.toLowerCase() || '';
+    const kind = !dom.includes('.') ? null : /^(gmail|googlemail)\.com$/.test(dom) ? 'gmail' : /^(outlook|hotmail|live|msn)\./.test(dom) ? 'microsoft' : /^(icloud|me|mac)\.com$/.test(dom) ? 'icloud' : /^(yahoo|ymail)\./.test(dom) ? 'yahoo' : 'imap';
+    company.hidden = kind !== 'imap';
+    hint.textContent = !kind ? 'Type the address and Jarvis Mail works out the rest.'
+      : kind === 'gmail' ? 'Gmail: you sign in with Google. Jarvis Mail never sees your password.'
+      : kind === 'microsoft' ? 'Microsoft: you sign in with Microsoft. Jarvis Mail never sees your password.'
+      : kind === 'imap' ? 'Company domain: connects over encrypted IMAP. Google Workspace and Microsoft 365 domains can leave the servers blank.'
+      : 'Uses an app password over an encrypted connection.';
+  });
+  const add = async () => {
+    err.textContent = '';
+    try {
+      await api('/api/accounts', { method: 'POST', body: JSON.stringify({ address: addr.value.trim(), label: label.value.trim(), color: COLORS[accounts.length % COLORS.length],
+        imap: imap.value.trim() ? { host: imap.value.trim(), port: 993 } : undefined, smtp: smtp.value.trim() ? { host: smtp.value.trim(), port: 465 } : undefined }) });
+      mee?.set('thumb', { say: 'Account added.' });
+      again();
+    } catch (e) { err.textContent = e.message; }
+  };
+
+  const locked = [...blocked.senders.map(v => ['Sender', v]), ...blocked.domains.map(v => ['Domain', v]), ...(blocked.ips || []).map(v => ['IP address', v])];
+  const lockRows = locked.map(([kind, v]) => h('li', { class: 'set-row' }, h('div', { class: 'grow' }, h('div', {}, v), h('div', { class: 'muted small' }, kind)),
+    h('button', { class: 'ghost', onclick: async () => { await api('/api/blocklist/unblock', { method: 'POST', body: JSON.stringify({ sender: v }) }); again(); } }, 'Unblock')));
+
+  d.append(h('h3', {}, 'Settings'),
+    h('h4', {}, 'Accounts'),
+    h('ul', { class: 'set-list' }, rows.length ? rows : h('li', { class: 'muted' }, 'No accounts yet. Add one below.')),
+    h('h4', {}, 'Add an account'),
+    h('label', {}, 'Email address'), addr, hint, h('label', {}, 'Name in the sidebar'), label, company, err,
+    h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: add }, 'Add account')),
+    h('h4', {}, `Locked out (${locked.length})`),
+    h('ul', { class: 'set-list' }, lockRows.length ? lockRows : h('li', { class: 'muted' }, 'Nobody is locked out.')),
+    h('p', { class: 'muted small' }, `Jarvis Mail ${health.version || ''}${health.desktop ? ' · Windows app · mail and records stay on this PC' : ''}`),
+    h('div', { class: 'actions' }, h('button', { class: 'ghost', onclick: () => d.close() }, 'Done')));
+  if (!d.open) d.showModal();
+  if (focusAdd) addr.focus();
 }
 
 function composeDialog() {
@@ -218,14 +277,17 @@ function composeDialog() {
 
 function init() {
   $('#composeBtn').addEventListener('click', composeDialog);
-  $('#addAccountBtn').addEventListener('click', addAccountDialog);
+  $('#addAccountBtn').addEventListener('click', () => settingsDialog(true));
+  $('#settingsBtn').addEventListener('click', () => settingsDialog());
+  // The Windows app closes itself a little after its window stops calling in.
+  setInterval(() => { if (isDesktop && token) fetch('/api/health', { headers: { authorization: `Bearer ${token}` } }).catch(() => {}); }, 20000);
   $('#menuBtn').addEventListener('click', () => $('#side').classList.toggle('open'));
   let t; $('#search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { state.query = e.target.value; openFolder(state.folder, state.account); }, 200); });
   const pause = $('#pauseMee');
   const startMee = () => { if (window.MeePostman) { mee = window.MeePostman.mount($('#postman'), { action: 'wave', words: { say: "Hello! I'm Postman, an AI agent." } }); if (mee.paused) { pause.textContent = 'Play'; pause.setAttribute('aria-pressed', 'true'); } } };
   if (window.MeePostman) startMee(); else window.addEventListener('load', startMee);
   pause.addEventListener('click', () => { if (!mee) return; if (mee.paused) { mee.play(); pause.textContent = 'Pause'; pause.setAttribute('aria-pressed', 'false'); } else { mee.pause(); pause.textContent = 'Play'; pause.setAttribute('aria-pressed', 'true'); } });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && !isDesktop) navigator.serviceWorker.register('/sw.js').catch(() => {});
   // Deep links, used by security notifications: /?folder=locked&open=<message id>
   const qs = new URLSearchParams(location.search);
   const folder = FOLDERS.some(f => f.id === qs.get('folder')) ? qs.get('folder') : 'inbox';

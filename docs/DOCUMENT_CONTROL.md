@@ -23,6 +23,7 @@ and how each step and decision reaches Jarvis.
 | JM-012 | Mobile | docs/MOBILE.md | 0 |
 | JM-013 | Deploy | docs/DEPLOY.md | 0 |
 | JM-014 | Roadmap | docs/ROADMAP.md | 0 |
+| JM-015 | Windows app | docs/WINDOWS.md | 0 |
 
 A change to any of these is a pull request that raises its Rev and adds a row to the action log. Nothing is deleted:
 a document that no longer holds is marked superseded and kept.

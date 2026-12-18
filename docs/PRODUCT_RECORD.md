@@ -46,7 +46,7 @@ drafts replies in Logan's own voice.
 
 | Surface | How | State (Rev 0) |
 |---|---|---|
-| Standalone app (desktop) | Installable web app (PWA) served by `src/server.js`, or the Docker image | Built, demo mailboxes |
+| Standalone app (desktop) | Windows app `JarvisMail.exe` (JM-015); also the installable web app (PWA) and the Docker image | Built, demo mailboxes |
 | iPhone app | Same app, installable from Safari now; native shell through Capacitor (`mobile/`, docs/MOBILE.md) | PWA ready; native build needs a Mac with Xcode |
 | Android app | Same app, installable from Chrome now; native shell through Capacitor | PWA ready; native build needs Android Studio |
 | Inside Jarvis | Jarvis reads `GET /api/doclog` and receives signed alerts on `JARVIS_WEBHOOK_URL`; the product is registered in Jarvis by its own pull request | Jarvis pull request prepared |

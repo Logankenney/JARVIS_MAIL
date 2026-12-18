@@ -1,15 +1,16 @@
 {
   "name": "jarvis-mail",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Jarvis Mail: one secure inbox for every account. Quarantine scoring, lockout, alerts and the Postman Mee.",
   "type": "module",
   "license": "UNLICENSED",
   "engines": { "node": ">=20" },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "start": "node src/cli.js",
+    "dev": "node --watch src/cli.js",
+    "build:desktop": "node scripts/build-desktop.mjs",
     "test": "node --test test/*.test.js",
-    "check": "node --check src/server.js && node --test test/*.test.js"
+    "check": "node --check src/server.js && node --check src/cli.js && node --check src/desktop.js && node --test test/*.test.js"
   }
 }

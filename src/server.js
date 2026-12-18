@@ -14,11 +14,23 @@ import { learn, suggest } from './postman/style.js';
 import { detectProvider, validateAccount, PROVIDERS } from './accounts/providers.js';
 import { ENGINE_VERSION, THRESHOLDS } from './engine/quarantine.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PUBLIC = path.join(ROOT, 'public');
-const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'var');
-const TOKEN = process.env.JARVIS_MAIL_TOKEN || '';
 const MAX_BODY = 1024 * 1024;
+
+// Where the app's own files come from. On a server they are read from disk beside this file. The Windows app
+// carries them inside the .exe and passes its own reader (src/desktop.js), so nothing here assumes a folder.
+export function diskAssets() {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const pub = path.join(root, 'public');
+  return {
+    root,
+    get(rel) {
+      const file = path.normalize(path.join(pub, rel));
+      if (!file.startsWith(pub + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return null;
+      return fs.readFileSync(file);
+    },
+    sample: () => fs.readFileSync(path.join(root, 'data', 'sample-mail.json'), 'utf8')
+  };
+}
 
 const SECURITY_HEADERS = {
   'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
@@ -32,7 +44,12 @@ const SECURITY_HEADERS = {
 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
-export function createApp({ dataDir = DATA_DIR, demo = process.env.DEMO !== '0', env = process.env } = {}) {
+export const APP_VERSION = '0.2.0';
+
+export function createApp({ dataDir, demo = process.env.DEMO !== '0', env = process.env, token = env.JARVIS_MAIL_TOKEN || '', assets = diskAssets(), desktop = false, before = null } = {}) {
+  const TOKEN = token;
+  let lastSeen = Date.now();
+  if (!dataDir) dataDir = env.DATA_DIR || path.join(assets.root || process.cwd(), 'var');
   const store = createStore(path.join(dataDir, 'store.json'));
   const log = createDocLog(path.join(dataDir, 'doclog.jsonl'));
   const pipeline = createPipeline({ store, log, notify: createNotifier(env) });
@@ -40,7 +57,7 @@ export function createApp({ dataDir = DATA_DIR, demo = process.env.DEMO !== '0',
 
   async function seed() {
     if (!demo || store.accounts().length) return;
-    const sample = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sample-mail.json'), 'utf8'));
+    const sample = JSON.parse(assets.sample());
     const db = store.raw();
     sample.accounts.forEach(a => store.addAccount(a));
     db.vips.push(...sample.vips);
@@ -91,18 +108,37 @@ export function createApp({ dataDir = DATA_DIR, demo = process.env.DEMO !== '0',
   async function api(req, res, url) {
     const p = url.pathname;
     const method = req.method;
-    if (p === '/api/health') return send(res, 200, { ok: true, engine: ENGINE_VERSION, thresholds: THRESHOLDS });
+    if (p === '/api/health') return send(res, 200, { ok: true, version: APP_VERSION, desktop, engine: ENGINE_VERSION, thresholds: THRESHOLDS });
     if (!authorized(req)) return send(res, 401, { error: 'Sign in with your Jarvis Mail token.' });
 
-    if (p === '/api/accounts' && method === 'GET') return send(res, 200, store.accounts().map(a => ({ id: a.id, address: a.address, provider: a.provider, label: a.label, color: a.color })));
+    if (p === '/api/accounts' && method === 'GET') return send(res, 200, store.accounts().map(a => ({ id: a.id, address: a.address, provider: a.provider, label: a.label, color: a.color, status: a.status || 'demo' })));
     if (p === '/api/accounts' && method === 'POST') {
       const body = await readJson(req);
       const a = { address: String(body.address || '').trim().toLowerCase(), provider: body.provider || detectProvider(body.address), label: String(body.label || '').slice(0, 40), color: /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : '#ff6a3d', imap: body.imap, smtp: body.smtp };
       const errors = validateAccount(a);
+      if (store.accounts().some(x => x.address === a.address)) errors.push('That account is already added.');
       if (errors.length) return send(res, 400, { errors });
       const saved = store.addAccount({ address: a.address, provider: a.provider, label: a.label || a.address, color: a.color, status: PROVIDERS[a.provider].auth === 'oauth2' ? 'needs-sign-in' : 'needs-app-password' });
       await log.record({ type: 'account.add', actor: 'owner', subject: saved.address, decision: `added ${saved.provider} account`, basis: { provider: saved.provider } });
       return send(res, 201, saved);
+    }
+    const am = p.match(/^\/api\/accounts\/([\w-]+)$/);
+    if (am && (method === 'PATCH' || method === 'DELETE')) {
+      const acct = store.accounts().find(a => a.id === am[1]);
+      if (!acct) return send(res, 404, { error: 'No such account.' });
+      if (method === 'DELETE') {
+        // The account is disconnected. Its mail and its records stay: nothing is deleted by removing an account.
+        store.removeAccount(acct.id);
+        await log.record({ type: 'account.remove', actor: 'owner', subject: acct.address, decision: 'account removed; its mail and records kept', basis: { provider: acct.provider } });
+        return send(res, 200, { ok: true });
+      }
+      const body = await readJson(req);
+      const change = {};
+      if (typeof body.label === 'string' && body.label.trim()) change.label = body.label.trim().slice(0, 40);
+      if (/^#[0-9a-f]{6}$/i.test(body.color || '')) change.color = body.color;
+      store.updateAccount(acct.id, change);
+      await log.record({ type: 'account.update', actor: 'owner', subject: acct.address, decision: `changed ${Object.keys(change).join(', ') || 'nothing'}`, basis: change });
+      return send(res, 200, { ok: true });
     }
     if (p === '/api/providers') return send(res, 200, Object.fromEntries(Object.entries(PROVIDERS).map(([k, v]) => [k, { label: v.label, auth: v.auth }])));
 
@@ -166,8 +202,9 @@ export function createApp({ dataDir = DATA_DIR, demo = process.env.DEMO !== '0',
     if (p === '/api/blocklist' && method === 'GET') return send(res, 200, store.blocklist());
     if (p === '/api/blocklist/unblock' && method === 'POST') {
       const body = await readJson(req);
-      store.unblock(String(body.sender || '').toLowerCase(), 'owner');
-      await log.record({ type: 'lockout.remove', actor: 'owner', subject: body.sender, decision: 'removed from lockout by owner', basis: {} });
+      const what = String(body.sender || body.ip || body.domain || '').toLowerCase();
+      store.unblock(what, 'owner');
+      await log.record({ type: 'lockout.remove', actor: 'owner', subject: what, decision: 'removed from lockout by owner', basis: {} });
       return send(res, 200, { ok: true });
     }
     if (p === '/api/doclog') return send(res, 200, log.read(Number(url.searchParams.get('limit')) || 500));
@@ -178,18 +215,21 @@ export function createApp({ dataDir = DATA_DIR, demo = process.env.DEMO !== '0',
   function serveStatic(req, res, url) {
     let rel = decodeURIComponent(url.pathname);
     if (rel === '/' || !path.extname(rel)) rel = '/index.html';
-    const file = path.normalize(path.join(PUBLIC, rel));
-    if (!file.startsWith(PUBLIC + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, 'Not found', { 'content-type': 'text/plain' });
+    if (rel.includes('\0') || rel.split(/[\\/]/).includes('..')) return send(res, 404, 'Not found', { 'content-type': 'text/plain' });
+    const body = assets.get(rel);
+    if (!body) return send(res, 404, 'Not found', { 'content-type': 'text/plain' });
     const cache = rel === '/index.html' || rel === '/sw.js' ? 'no-cache' : 'public, max-age=3600';
-    res.writeHead(200, { ...SECURITY_HEADERS, 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': cache });
-    fs.createReadStream(file).pipe(res);
+    res.writeHead(200, { ...SECURITY_HEADERS, 'content-type': TYPES[path.extname(rel)] || 'application/octet-stream', 'cache-control': cache });
+    res.end(req.method === 'HEAD' ? undefined : body);
   }
 
   const server = http.createServer(async (req, res) => {
     const ip = req.socket.remoteAddress || '';
+    lastSeen = Date.now();
     try {
       if (limited(ip)) return send(res, 429, { error: 'Too many requests. Wait a minute.' });
       const url = new URL(req.url, 'http://localhost');
+      if (before && await before(req, res, url, { send, readJson })) return;
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed.' });
       return serveStatic(req, res, url);
@@ -200,18 +240,5 @@ export function createApp({ dataDir = DATA_DIR, demo = process.env.DEMO !== '0',
     }
   });
 
-  return { server, seed, store, log, pipeline };
-}
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const app = createApp();
-  await app.seed();
-  const port = Number(process.env.PORT || 8787);
-  const host = process.env.HOST || '127.0.0.1';
-  if (!TOKEN && !['127.0.0.1', 'localhost', '::1'].includes(host)) {
-    console.error('Refusing to start: set JARVIS_MAIL_TOKEN (32+ random characters) before serving beyond this machine.');
-    process.exit(1);
-  }
-  if (TOKEN && TOKEN.length < 32) { console.error('JARVIS_MAIL_TOKEN must be at least 32 characters.'); process.exit(1); }
-  app.server.listen(port, host, () => console.log(`Jarvis Mail on http://${host}:${port}${TOKEN ? '' : '  (no JARVIS_MAIL_TOKEN set: open to this machine only)'}`));
+  return { server, seed, store, log, pipeline, lastSeen: () => lastSeen };
 }

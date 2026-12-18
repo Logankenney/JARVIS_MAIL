@@ -30,6 +30,8 @@ export function createStore(file) {
     save,
     accounts: () => db.accounts,
     addAccount(a) { db.accounts.push({ id: id('acct'), ...a }); save(); return db.accounts.at(-1); },
+    removeAccount(aid) { db.accounts = db.accounts.filter(a => a.id !== aid); save(); },
+    updateAccount(aid, change) { const a = db.accounts.find(x => x.id === aid); if (a) { Object.assign(a, change); save(); } },
     contacts: () => db.contacts,
     vips: () => db.vips,
     blocklist: () => db.blocklist,
@@ -44,6 +46,8 @@ export function createStore(file) {
     },
     unblock(sender, by) {
       db.blocklist.senders = db.blocklist.senders.filter(s => s !== sender);
+      db.blocklist.domains = db.blocklist.domains.filter(s => s !== sender);
+      db.blocklist.ips = (db.blocklist.ips || []).filter(s => s !== sender);
       db.blocklist.log.push({ sender, removed: true, by, at: new Date().toISOString() });
       save();
     },
