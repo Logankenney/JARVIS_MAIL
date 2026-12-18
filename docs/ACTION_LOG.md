@@ -9,7 +9,7 @@ Controlled document **JM-004** · Rev 0 · Every build step, in order. Times UTC
 | JM-A003 | 08:37 | Logan: "make every part of it easy simple and robust" | Became D-001, D-002 and lesson product-jm-001 |
 | JM-A004 | 08:37 | Logan: Mee "looks like the old office talking paper clip" | Became D-014, C-02, C-03 |
 | JM-A005 | 08:38 | MentasVeritas repository attached to the project | For the Jarvis Ai Mail page |
-| JM-A006 | 08:39 | Tried to create the GitHub repository | Refused: this session cannot create repositories. Logan asked to create empty `Jarvis-Mail` (D-016) |
+| JM-A006 | 08:39 | Tried to create the GitHub repository | Refused: this session cannot create repositories. Logan asked to create it (D-016) |
 | JM-A007 | 08:40 | Built quarantine engine and signals (`src/engine/`) | 3 scores, verdict, lockout, reasons |
 | JM-A008 | 08:41 | Built intake pipeline, store, hash-chained document log, notifier | Fail -> lockout -> alert -> sent; every step logged |
 | JM-A009 | 08:42 | Built Postman style learner and suggester; provider registry for many accounts | Drafts in owner's voice; refuses held mail |
@@ -18,3 +18,5 @@ Controlled document **JM-004** · Rev 0 · Every build step, in order. Times UTC
 | JM-A012 | 08:46 | Screenshots at desktop and phone width, reference sheet | Fixed a "null" text bug and a closed-eyes still frame |
 | JM-A013 | 08:50 | Deployment: Dockerfile, render.yaml, CI, CodeQL, Dependabot, CODEOWNERS, licence, Capacitor config | Ready |
 | JM-A014 | 08:52 | Document control set written (JM-001 to JM-014) | This log |
+| JM-A015 | 08:55 | Jarvis Ai Mail page prepared on mentisveritas | Draft pull request MentasVeritas #55: page and sitemap entry; menu listing comes from Jarvis (MV-025) |
+| JM-A016 | 08:57 | Logan: "the github repo is JARVIS_MAIL" | Repository attached; Rev 0 pushed to `main` |

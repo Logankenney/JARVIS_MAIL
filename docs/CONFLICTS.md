@@ -14,4 +14,4 @@ DataBase DATABASE.md, ML TRAINING_PROTOCOL.md, EMAIL.md, products README, Shadow
 | C-07 | **Public repository vs product code** | Created as Logan asked. Licence is all rights reserved; no secrets, keys or real mail in git; demo data uses example domains only. Move to private when Logan says | Logan (when to move private) |
 | C-08 | **DataBase classes.** Mail bodies are Logan's private data | Classed **restricted** (owner only, never issued); tokens and app passwords **secret** (named by size only). See docs/DATABASE.md. Jarvis receives the decision log and alerts, which hold no mail body | Registered in the Jarvis DataBase register by the Jarvis pull request |
 | C-09 | **ML training on Logan's writing.** The owner_style dataset already exists in Jarvis (P74 item 10) | Postman learns locally in the product from the sent folder. A Jarvis-side dataset would join owner_style only through the Training Protocol gates (three Chiefs of Staff agree), never by copying mail into git | Logan and the Chiefs of Staff |
-| C-10 | **Public repo name has no space** | Jarvis-Mail | None |
+| C-10 | **Repository name has no space** | `JARVIS_MAIL`, created by Logan | None |
