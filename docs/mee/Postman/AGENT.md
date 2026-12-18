@@ -25,11 +25,11 @@ Mee Agents project · JRV-DOCCTL-MEE-0001 (to be registered) · Jarvis Mail JM-0
 | Face | Human expressions: lit eyeballs with brown irises, pupils and two highlights, steel upper lids, lower lids on a smile, brows that lift, tilt and go uneven, a mouth that grins, talks, purses, smirks, flattens and frowns, blush. Nine moods: calm, happy, curious, thinking, surprised, talking, proud, stern, sad |
 | Arms | Two thin steel arms with white gloves: open hand, thumb up, pointing finger, flat palm, holding a letter |
 | Head | Navy postman's cap with a sheen, postal-red band, dark visor and a brass badge with an envelope |
-| Postal bag | Leather bag on a strap across the body: stitched flap, brass buckle, red postal patch, three letters sticking out that rise when he delivers |
+| Postal bag | Rev 1.1: a small blue canvas carrier satchel on a blue strap: stitched flap, silver snap, white patch with a red stripe and an envelope, letters sticking out that rise when he delivers. No postal service's name or logo |
 | Thought bubble (his ideas) | A cloud with a trail of small bubbles to his head: thinking dots, a light bulb, a letter, or a short line such as "This one looks off." |
 | Speech bubble (his replies) | A rounded box with a pointed tail to his mouth, red outline: his words, or a shield or tick |
 | Antenna | None (house standard) |
-| Accent | Postal red #ff5a36 (provisional, CONFLICTS C-01), navy #22356b, leather #a05a2c |
+| Accent | Postal red #ff5a36 (provisional, CONFLICTS C-01), navy #22356b, bag blue #2a55b8 |
 | Mee actions | down (rest), wave (Hello), point (Look here), thumb (Done), think (Thinking it over), idea (I have an idea), speak (Here is my reply), deliver (Your draft; `card` is read as `deliver`), alert (Blocked a threat), salute (On it), sad (Could not find it) |
 | Cool moves | spin (two turns in depth), jump (squash, stretch, cap lifts off), slide (glides side to side leaning back), juggle (sorts three letters in the air) |
 | Motion | Breathing bob, eyes wander and blink, arms ease between poses; a pause control in the app; reduced-motion users get a still frame; nothing flashes |

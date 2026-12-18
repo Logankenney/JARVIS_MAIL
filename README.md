@@ -18,7 +18,7 @@ the Jarvis ML Training Protocol. Product record: [docs/PRODUCT_RECORD.md](docs/P
 
 ```bash
 npm start                 # http://127.0.0.1:8787 with demo mailboxes
-npm test                  # 16 tests: engine, pipeline, log chain, Postman, server hardening
+npm test                  # 21 tests: engine, pipeline, log chain, Postman, server hardening
 ```
 
 For anything beyond your own machine, set `JARVIS_MAIL_TOKEN` (32+ random characters) and serve behind HTTPS.
@@ -30,7 +30,10 @@ The server refuses to listen on a public address without it. See [docs/DEPLOY.md
 |---|---|---|
 | Clean | under 25 | Delivered to the inbox |
 | Suspicious | 25 to 59 | Held in Quarantine. Links are off, attachments cannot open. You release it or lock it out |
-| Fail | 60 or more | Locked out. Sender blocked (and the domain, when it is a look-alike or fails DMARC, never a shared one like gmail.com). Security alert made and sent to the app, Jarvis (signed webhook) and the alert outbox |
+| Fail | 60 or more | Locked out. Sender blocked (and the domain, when it is a look-alike or fails DMARC, never a shared one like gmail.com). Security alert made and sent to the app, Jarvis (signed webhook) and the alert outbox. Higher security review then destroys the content for good and blocks the sender's IP |
+| Spam | safe, spam score 50 or more | Spam folder. No lockout, no alert. Links off, attachments closed |
+
+On any inbox message you can press **Quarantine** (hold it), **Spam**, or **Report phish** (lock out, alert, destroy).
 
 Every point has a written reason, so each verdict can be explained. The full logic is in
 [docs/ml/LOGIC_BASIS.md](docs/ml/LOGIC_BASIS.md).

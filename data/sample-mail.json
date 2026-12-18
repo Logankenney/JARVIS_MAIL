@@ -96,7 +96,8 @@
       "subject": "Your account will be suspended within 24 hours",
       "date": "2026-12-18T05:55:00Z",
       "headers": {
-        "authentication-results": "mx.google.com; spf=softfail; dkim=none; dmarc=fail"
+        "authentication-results": "mx.google.com; spf=softfail; dkim=none; dmarc=fail",
+        "x-originating-ip": "203.0.113.45"
       },
       "text": "We noticed unusual activity. Verify your account immediately or it will be closed. Sign in to confirm your identity.",
       "links": [
@@ -118,7 +119,8 @@
       "subject": "Quick favor - confidential",
       "date": "2026-12-18T05:20:00Z",
       "headers": {
-        "authentication-results": "mx.example.com; spf=pass; dkim=pass; dmarc=pass"
+        "authentication-results": "mx.example.com; spf=pass; dkim=pass; dmarc=pass",
+        "x-originating-ip": "209.85.220.41"
       },
       "text": "Are you available? I need a wire transfer sent today to a new vendor. Keep this confidential, I'm in meetings. New account details below.",
       "attachments": []
@@ -133,7 +135,8 @@
       "subject": "Delivery failed - invoice attached",
       "date": "2026-12-18T04:02:00Z",
       "headers": {
-        "authentication-results": "mx.google.com; spf=pass; dkim=none; dmarc=none"
+        "authentication-results": "mx.google.com; spf=pass; dkim=none; dmarc=none",
+        "x-originating-ip": "198.51.100.23"
       },
       "text": "We could not deliver your package. Open the attached invoice to reschedule.",
       "attachments": [
@@ -181,7 +184,8 @@
       "subject": "Password reset required",
       "date": "2026-12-17T20:44:00Z",
       "headers": {
-        "authentication-results": "mx.example.com; spf=fail; dkim=fail; dmarc=fail"
+        "authentication-results": "mx.example.com; spf=fail; dkim=fail; dmarc=fail",
+        "x-originating-ip": "203.0.113.99"
       },
       "text": "Your password expires today. Reset your password here to keep access.",
       "links": [
@@ -208,7 +212,8 @@
       "subject": "Updated quote for January order",
       "date": "2026-12-18T03:30:00Z",
       "headers": {
-        "authentication-results": "mx.example.com; spf=pass; dkim=pass; dmarc=pass"
+        "authentication-results": "mx.example.com; spf=pass; dkim=pass; dmarc=pass",
+        "x-originating-ip": "192.0.2.17"
       },
       "text": "Hello,\n\nPlease see the updated quote, invoice attached. Enable editing to view the pricing table.\n\nHarbor Supply",
       "attachments": [
@@ -218,6 +223,28 @@
           "size": 64000
         }
       ]
+    },
+    {
+      "id": "m-1009",
+      "account": "owner.side@gmail.com",
+      "from": {
+        "name": "Mega Deals",
+        "address": "offers@megadeals.example.net"
+      },
+      "subject": "CONGRATULATIONS!!! YOU HAVE WON $$$",
+      "date": "2026-12-17T18:05:00Z",
+      "headers": {
+        "authentication-results": "mx.google.com; spf=pass; dkim=pass; dmarc=pass",
+        "precedence": "bulk"
+      },
+      "text": "You have won a free gift. Limited time special offer, 100% free, no obligation. Order now at the lowest price. To stop these emails, unsubscribe.",
+      "links": [
+        {
+          "text": "Claim",
+          "href": "https://megadeals.example.net/claim"
+        }
+      ],
+      "attachments": []
     }
   ]
 }

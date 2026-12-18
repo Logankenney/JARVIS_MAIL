@@ -35,6 +35,11 @@ const MONEY = [
   'wire transfer', 'wire the', 'gift card', 'bank details', 'change of bank', 'new account details', 'invoice attached',
   'payment overdue', 'remittance', 'bitcoin', 'crypto wallet', 'routing number', 'swift'
 ];
+const SPAM = [
+  'unsubscribe', 'limited time', 'act now', 'special offer', 'you have won', 'winner', 'lottery', 'free gift', '100% free',
+  'risk-free', 'no obligation', 'click here', 'buy now', 'order now', 'lowest price', 'best price', 'exclusive deal',
+  'earn money', 'work from home', 'miracle', 'weight loss', 'casino', 'viagra', 'crypto giveaway', 'congratulations'
+];
 const SECRECY = ['keep this confidential', 'do not tell', "don't tell", 'between us', 'are you available', 'quick favor'];
 
 export function lower(s) { return String(s || '').toLowerCase(); }
@@ -53,7 +58,8 @@ export function hostOf(url) {
 export function baseDomain(host) {
   const parts = lower(host).split('.').filter(Boolean);
   if (parts.length <= 2) return parts.join('.');
-  const twoPartTlds = ['co.uk', 'com.au', 'co.jp', 'co.nz', 'com.br', 'co.in', 'org.uk', 'gov.uk', 'ac.uk'];
+  const twoPartTlds = ['co.uk', 'com.au', 'co.jp', 'co.nz', 'com.br', 'co.in', 'org.uk', 'gov.uk', 'ac.uk',
+    'example.com', 'example.net', 'example.org']; // the reserved demo domains behave like suffixes, so one demo sender never blocks them all
   const lastTwo = parts.slice(-2).join('.');
   return twoPartTlds.includes(lastTwo) ? parts.slice(-3).join('.') : lastTwo;
 }
@@ -111,7 +117,7 @@ export function countHits(text, list) {
   return list.filter(w => t.includes(w));
 }
 
-export const PHRASES = { URGENCY, CREDENTIAL, MONEY, SECRECY };
+export const PHRASES = { URGENCY, CREDENTIAL, MONEY, SECRECY, SPAM };
 
 // Reads SPF, DKIM and DMARC results from the Authentication-Results header the receiving server added.
 export function authResults(headers = {}) {
@@ -122,6 +128,21 @@ export function authResults(headers = {}) {
   };
   return { spf: pick('spf'), dkim: pick('dkim'), dmarc: pick('dmarc'), present: raw.length > 0 };
 }
+
+// The address of the server that handed the message over, from X-Originating-IP or the Received header.
+// Private and loopback addresses are ignored: they are inside someone's own network, not the sender.
+export function senderIp(headers = {}) {
+  const raw = `${headers['x-originating-ip'] || ''} ${headers.received || headers.Received || ''}`;
+  for (const ip of raw.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g) || []) {
+    const [a, b] = ip.split('.').map(Number);
+    if (a === 10 || a === 127 || a === 0 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254) || a > 223) continue;
+    return ip;
+  }
+  return '';
+}
+
+// Mail services many people share. Their domains and sending servers are never blocked: that would cut off everyone on them.
+export const SHARED_PROVIDERS = new Set(['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'yahoo.com', 'icloud.com', 'me.com', 'aol.com', 'proton.me', 'protonmail.com']);
 
 // Pulls links from an HTML body when the provider did not hand them over already.
 export function extractLinks(html = '') {

@@ -70,3 +70,20 @@ test('every point has a reason', () => {
 test('a macro document from a new supplier is held, not locked out', () => {
   assert.equal(analyze(byId['m-1008'], ctx).verdict, 'suspicious');
 });
+
+test('safe junk mail is spam, not a threat', () => {
+  const r = analyze(byId['m-1009'], ctx);
+  assert.equal(r.verdict, 'clean');
+  assert.equal(r.spam, true);
+  assert.equal(r.lockout, null);
+});
+
+test('real mail and newsletters are not spam; a marked sender is', () => {
+  assert.equal(analyze(byId['m-1001'], ctx).spam, false);
+  assert.equal(analyze(byId['m-1006'], ctx).spam, false);
+  assert.equal(analyze(byId['m-1006'], { ...ctx, spamSenders: ['news@designweekly.example.com'] }).spam, true);
+});
+
+test('a threat is never filed as spam', () => {
+  for (const id of ['m-1003', 'm-1004', 'm-1005', 'm-1007', 'm-1008']) assert.equal(analyze(byId[id], ctx).spam, false);
+});

@@ -39,8 +39,9 @@ function askToken() {
 
 const FOLDERS = [
   { id: 'inbox', label: 'Inbox', icon: '✉' },
+  { id: 'spam', label: 'Spam', icon: '⊘' },
   { id: 'quarantine', label: 'Quarantine', icon: '⛨' },
-  { id: 'locked', label: 'Locked out', icon: '⦸' },
+  { id: 'locked', label: 'Destroyed', icon: '⦸' },
   { id: 'alerts', label: 'Security alerts', icon: '!' },
   { id: 'doclog', label: 'Document log', icon: '≡' }
 ];
@@ -64,7 +65,7 @@ async function refreshSide() {
   const q = state.counts.quarantine || 0, locked = state.counts.locked || 0;
   const shield = $('#shield');
   shield.className = `shield ${q || state.counts.alerts ? 'warn' : 'ok'}`;
-  shield.textContent = q || locked ? `Protected · ${q} held · ${locked} locked out` : 'Protected · all clear';
+  shield.textContent = q || locked ? `Protected · ${q} held · ${locked} destroyed` : 'Protected · all clear';
 }
 
 async function openFolder(folder, account = null) {
@@ -75,7 +76,8 @@ async function openFolder(folder, account = null) {
   $('#folderTitle').textContent = title;
   await refreshSide();
   if (folder === 'quarantine') mee?.set('point', { say: 'Held mail. You decide.' });
-  else if (folder === 'locked') mee?.set('alert', { say: 'Locked out for you.' });
+  else if (folder === 'spam') mee?.set('juggle', { think: 'Junk, sorted out of your way.' });
+  else if (folder === 'locked') mee?.set('alert', { say: 'Threats destroyed. Senders blocked.' });
   if (folder === 'alerts') return showAlerts();
   if (folder === 'doclog') return showDocLog();
   const list = await api(`/api/messages?folder=${folder}${account ? `&account=${encodeURIComponent(account)}` : ''}`);
@@ -93,15 +95,15 @@ function renderList(list) {
     h('span', { class: 'm-date' }, fmtDate(m.date)),
     h('span', { class: 'm-subj' }, m.verdict !== 'clean' ? h('span', { class: `chip ${m.level}` }, `${m.level} risk ${m.scores.risk}`) : null, ' ', m.subject),
     h('span', { class: 'm-prev' }, m.preview)))));
-  if (!shown.length) $('#messages').append(h('li', { class: 'muted', style: 'padding:18px' }, state.folder === 'quarantine' ? 'Nothing held. Quarantine is clear.' : 'No messages.'));
+  if (!shown.length) $('#messages').append(h('li', { class: 'muted', style: 'padding:18px' }, state.folder === 'quarantine' ? 'Nothing held. Quarantine is clear.' : state.folder === 'spam' ? 'No spam.' : 'No messages.'));
 }
 
 function riskPanel(r) {
   const row = (label, v) => h('div', { class: 'bar' }, h('span', {}, label), h('div', { class: 'track' }, h('div', { class: `fill ${v >= 60 ? 'high' : v >= 25 ? 'medium' : ''}`, style: `width:${v}%` })), h('span', {}, v));
   return h('section', { class: 'risk', 'aria-label': 'Quarantine report' },
-    h('h4', {}, `Quarantine report · ${r.verdict === 'fail' ? 'failed, locked out' : r.verdict === 'suspicious' ? 'held for you' : 'passed'}`),
+    h('h4', {}, `Quarantine report · ${r.verdict === 'fail' ? 'failed, locked out, destroyed' : r.verdict === 'suspicious' ? 'held for you' : 'passed'}`),
     row('Phishing', r.scores.phishing), row('Malware', r.scores.malware), row('Attack potential', r.scores.attack),
-    r.signals.length ? h('ul', { class: 'signals' }, r.signals.slice(0, 8).map(s => h('li', {}, `${s.why} (+${s.points})`))) : h('p', { class: 'muted' }, 'No warning signs found.'),
+    r.signals.some(s => s.category !== 'spam') ? h('ul', { class: 'signals' }, r.signals.filter(s => s.category !== 'spam').slice(0, 8).map(s => h('li', {}, `${s.why} (+${s.points})`))) : h('p', { class: 'muted' }, 'No warning signs found.'),
     h('p', { class: 'basis' }, `Engine ${r.engine} · checked ${new Date(r.checkedAt).toLocaleString()}`));
 }
 
@@ -112,10 +114,15 @@ async function openMessage(id) {
   document.body.classList.add('reading');
   const body = $('#readerBody'); body.hidden = false; $('#readerEmpty').hidden = true;
   const held = m.folder !== 'inbox';
+  const act = async (what, move, say) => { await api(`/api/messages/${id}/${what}`, { method: 'POST' }); await openFolder(state.folder, state.account); mee?.set(move, { say }); };
   const actions = h('div', { class: 'actions' },
     h('button', { class: 'ghost only-mobile', onclick: () => document.body.classList.remove('reading') }, '← Back'),
-    m.folder === 'quarantine' ? h('button', { class: 'ghost', onclick: async () => { await api(`/api/messages/${id}/release`, { method: 'POST' }); openFolder('quarantine'); } }, 'Release to inbox') : null,
-    m.folder !== 'locked' ? h('button', { class: 'danger', onclick: async () => { await api(`/api/messages/${id}/lockout`, { method: 'POST' }); mee?.set('alert', { say: 'Locked out.' }); openFolder(state.folder, state.account); } }, 'Lock out sender') : null);
+    m.folder === 'quarantine' ? h('span', { class: 'chip medium' }, 'Reviewed by higher security: not confirmed. Your call.') : null,
+    m.folder === 'quarantine' ? h('button', { class: 'ghost', onclick: () => act('release', 'thumb', 'Released to your inbox.') }, 'Release to inbox') : null,
+    m.folder === 'spam' ? h('button', { class: 'ghost', onclick: () => act('notspam', 'thumb', 'Back in your inbox.') }, 'Not spam') : null,
+    m.folder === 'inbox' || m.folder === 'spam' ? h('button', { class: 'ghost', title: 'Hold this message: links off, attachments closed', onclick: () => act('quarantine', 'point', 'Held in quarantine.') }, 'Quarantine') : null,
+    m.folder === 'inbox' ? h('button', { class: 'ghost', title: 'Move to Spam; later mail from this sender goes there too', onclick: () => act('spam', 'salute', 'Moved to spam.') }, 'Spam') : null,
+    m.folder !== 'locked' ? h('button', { class: 'danger', title: 'Lock out the sender, raise a security alert and send it to higher security to be destroyed', onclick: () => act('phish', 'alert', 'Reported. Destroyed and blocked.') }, 'Report phish') : null);
 
   body.replaceChildren(...[
     actions,
@@ -125,13 +132,15 @@ async function openMessage(id) {
       m.replyTo ? h('span', {}, `Reply-To: ${m.replyTo}`) : null,
       h('span', {}, `to ${m.account}`), h('span', {}, new Date(m.date).toLocaleString())),
     // The report is shown only when a security issue is present (Logan 2026-12-18 09:17Z); clean mail gets one quiet line.
-    m.report.verdict !== 'clean' || m.report.signals.some(x => x.points >= 10) ? riskPanel(m.report) : h('p', { class: 'checked' }, '✓ Checked in quarantine. No security issues.'),
-    held ? h('p', { class: 'muted' }, 'Links are switched off and attachments cannot be opened while a message is held.') : null,
-    h('div', { class: `r-text${held ? ' held' : ''}` }, m.text || ''),
+    m.report.verdict !== 'clean' ? riskPanel(m.report) : h('p', { class: 'checked' }, m.folder === 'spam' ? `✓ No security issues. In Spam${m.report.scores.spam >= 50 ? ` (spam score ${m.report.scores.spam})` : ' because you marked it'}.` : '✓ Checked in quarantine. No security issues.'),
+    m.destroyed ? h('p', { class: 'destroyed' }, `Destroyed after higher security review on ${new Date(m.destroyedAt).toLocaleString()}. The content is gone for good. Sender locked out${m.ipBlocked ? `; IP ${m.ipBlocked} blocked` : ''}.`) :
+    held ? h('p', { class: 'muted' }, m.folder === 'spam' ? 'Links are switched off and attachments cannot be opened in Spam.' : 'Links are switched off and attachments cannot be opened while a message is held.') : null,
+    m.destroyed ? null : h('div', { class: `r-text${held ? ' held' : ''}` }, m.text || ''),
     m.attachments.length ? h('div', {}, m.attachments.map(a => h('span', { class: 'attach' }, '📎 ', a.name, h('span', { class: 'muted' }, ` ${Math.round((a.size || 0) / 1024)} KB`)))) : null,
     !held && m.links.length ? h('div', { class: 'muted' }, 'Links: ', m.links.map(l => h('span', { class: 'attach', title: l.href }, new URL(l.href).hostname))) : null,
     held ? null : await postmanPanel(m)].filter(Boolean));
-  if (m.verdict === 'fail') mee?.set('alert', { say: 'Blocked. Sender is locked out.' });
+  if (m.destroyed) mee?.set('alert', { say: 'Destroyed. Sender is blocked.' });
+  else if (m.verdict === 'fail') mee?.set('alert', { say: 'Blocked. Sender is locked out.' });
   else if (m.verdict === 'suspicious') mee?.set('think', { think: 'This one looks off. Held for you.' });
   else { mee?.set('idea'); setTimeout(() => { if (state.selected === id) mee?.set('speak', { say: 'I drafted a reply your way.' }); }, 1400); }
 }

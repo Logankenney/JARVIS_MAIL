@@ -7,6 +7,9 @@
 //   malware    how dangerous its attachments and links are to the device (executables, macros, disguised files)
 //   attack     its penetration or attack potential: how much damage it could do if the reader acted on it
 //
+// It also gives a spam score (0 to 100). Spam is a nuisance, not a threat: it never locks a sender out and never
+// raises an alert. Mail that is safe but scores 50 or more as spam goes to the Spam folder.
+//
 //   risk = the highest of the three
 //   clean       risk < 25   delivered to the inbox
 //   suspicious  25 to 59    held in quarantine; the owner can release or lock it out
@@ -18,11 +21,11 @@
 import {
   RISKY_EXTENSIONS, MACRO_EXTENSIONS, ARCHIVE_EXTENSIONS, HTML_EXTENSIONS, SHORTENERS, PHRASES,
   lower, domainOf, hostOf, baseDomain, extensionsOf, lookalikeOf, isIpHost, isPunycode, countHits,
-  authResults, extractLinks
+  authResults, extractLinks, senderIp, SHARED_PROVIDERS
 } from './signals.js';
 
 export const ENGINE_VERSION = '1.0.0';
-export const THRESHOLDS = Object.freeze({ suspicious: 25, fail: 60 });
+export const THRESHOLDS = Object.freeze({ suspicious: 25, fail: 60, spam: 50 });
 
 const clamp = (n) => Math.max(0, Math.min(100, Math.round(n)));
 
@@ -51,6 +54,8 @@ export function analyze(msg, ctx = {}) {
   if ((blocked.senders || []).map(lower).includes(fromAddr) || (blocked.domains || []).map(baseDomain).includes(fromBase)) {
     add('attack', 'locked-out-sender', 100, `Sender ${fromAddr} is on the lockout list from an earlier failed check.`);
   }
+  const ip = senderIp(msg.headers);
+  if (ip && (blocked.ips || []).includes(ip)) add('attack', 'blocked-ip', 100, `Sent from ${ip}, an address blocked after a destroyed threat.`);
 
   // ---- Phishing ----------------------------------------------------------------------------
   const auth = authResults(msg.headers);
@@ -139,6 +144,19 @@ export function analyze(msg, ctx = {}) {
   if (signals.some(s => s.id === 'executable-attachment')) add('attack', 'device-compromise', 35, 'Opening the attachment could give an attacker control of this device.');
   if (vip && money.length) add('attack', 'executive-fraud', 30, 'Impersonates a known person and asks for money.');
 
+  // ---- Spam (nuisance, not a threat) ---------------------------------------------------------
+  const spamWords = countHits(body, PHRASES.SPAM);
+  const subject = String(msg.subject || '');
+  const letters = subject.replace(/[^a-zA-Z]/g, '');
+  const known = contacts.has(fromAddr) || ownDomains.has(fromBase);
+  if ((ctx.spamSenders || []).map(lower).includes(fromAddr)) add('spam', 'marked-spam-sender', 100, 'You marked this sender as spam before.');
+  if (spamWords.length) add('spam', 'spam-wording', Math.min(60, 15 * spamWords.length), `Sales or prize wording: ${spamWords.slice(0, 4).join(', ')}.`);
+  if (letters.length >= 8 && letters === letters.toUpperCase()) add('spam', 'shouting-subject', 15, 'The subject is all capitals.');
+  if ((subject.match(/[!$]/g) || []).length >= 3) add('spam', 'subject-punctuation', 10, 'The subject is heavy on ! or $.');
+  if (lower(msg.headers?.precedence) === 'bulk' || msg.headers?.['list-unsubscribe']) add('spam', 'bulk-mail', 15, 'Sent as bulk mail.');
+  if (links.length >= 8) add('spam', 'many-links', 10, `${links.length} links in one message.`);
+  if (known && !signals.some(s => s.id === 'marked-spam-sender')) add('spam', 'known-sender', -40, 'You have written to this sender, so it is less likely spam.');
+
   // ---- Scores and verdict ------------------------------------------------------------------
   const sum = (cat) => signals.filter(s => s.category === cat).reduce((t, s) => t + s.points, 0);
   const phishing = clamp(sum('phishing'));
@@ -146,15 +164,17 @@ export function analyze(msg, ctx = {}) {
   // Attack potential grows with the strongest threat and with what the message asks the reader to do.
   const attack = clamp(sum('attack') + 0.4 * Math.max(phishing, malware));
   const risk = Math.max(phishing, malware, attack);
+  const spam = clamp(sum('spam'));
   const verdict = risk >= THRESHOLDS.fail ? 'fail' : risk >= THRESHOLDS.suspicious ? 'suspicious' : 'clean';
 
   return {
     id: msg.id,
     engine: ENGINE_VERSION,
-    scores: { phishing, malware, attack, risk },
+    scores: { phishing, malware, attack, risk, spam },
     verdict,
+    spam: verdict === 'clean' && spam >= THRESHOLDS.spam,
     level: levelOf(risk),
-    signals: signals.sort((a, b) => b.points - a.points),
+    signals: signals.filter(s => s.points > 0).sort((a, b) => b.points - a.points),
     lockout: verdict === 'fail' ? lockoutFor(fromAddr, fromBase, signals) : null,
     checkedAt: new Date().toISOString()
   };
@@ -169,12 +189,12 @@ export function levelOf(risk) {
 
 // What gets locked out when a message fails. The domain is blocked only when it is clearly hostile
 // (a look-alike or a failed DMARC), never a shared provider like gmail.com.
-const SHARED_PROVIDERS = new Set(['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'yahoo.com', 'icloud.com', 'aol.com', 'proton.me', 'protonmail.com']);
 function lockoutFor(address, domain, signals) {
   const hostileDomain = signals.some(s => s.id === 'lookalike-domain' || s.id === 'dmarc-fail');
   return {
     sender: address,
     domain: hostileDomain && !SHARED_PROVIDERS.has(domain) ? domain : null,
-    reason: signals.slice(0, 3).map(s => s.why).join(' ')
+    // Named checks only, never the message's own words, so alerts and logs hold no trace of the content.
+    reason: `Failed checks: ${signals.filter(s => s.category !== 'spam').slice(0, 4).map(s => s.id.replace(/-/g, ' ')).join(', ')}.`
   };
 }

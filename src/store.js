@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const EMPTY = () => ({ accounts: [], messages: [], contacts: [], vips: [], blocklist: { senders: [], domains: [], log: [] }, alerts: [], sent: [] });
+const EMPTY = () => ({ accounts: [], messages: [], contacts: [], vips: [], blocklist: { senders: [], domains: [], ips: [], log: [] }, alerts: [], sent: [], spamlist: [] });
 
 export function createStore(file) {
   let db = EMPTY();
@@ -37,6 +37,8 @@ export function createStore(file) {
       if (!lock) return;
       if (lock.sender && !db.blocklist.senders.includes(lock.sender)) db.blocklist.senders.push(lock.sender);
       if (lock.domain && !db.blocklist.domains.includes(lock.domain)) db.blocklist.domains.push(lock.domain);
+      db.blocklist.ips = db.blocklist.ips || [];
+      if (lock.ip && !db.blocklist.ips.includes(lock.ip)) db.blocklist.ips.push(lock.ip);
       db.blocklist.log.push({ ...lock, at: new Date().toISOString() });
       save();
     },
@@ -45,6 +47,9 @@ export function createStore(file) {
       db.blocklist.log.push({ sender, removed: true, by, at: new Date().toISOString() });
       save();
     },
+    spamlist: () => db.spamlist,
+    addSpamSender(s) { if (s && !db.spamlist.includes(s)) { db.spamlist.push(s); save(); } },
+    removeSpamSender(s) { db.spamlist = db.spamlist.filter(x => x !== s); save(); },
     messages: (folder) => db.messages.filter(m => !folder || m.folder === folder),
     getMessage: (mid) => db.messages.find(m => m.id === mid),
     putMessage(m) {

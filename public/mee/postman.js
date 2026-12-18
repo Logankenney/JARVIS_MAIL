@@ -6,14 +6,14 @@
 //   - shaded like polished steel tube (rim shadow, body gradient, hot highlight), soft ground shadow, turns in depth
 //   - a human face: lids, irises, brows, a mouth that talks, cheeks; nine moods
 //   - a THOUGHT bubble (cloud with a trail) for his ideas and a SPEECH bubble (with a tail) for his replies
-//   - wire arms with gloves, a postal bag with letters, and moves: spin, jump, slide, juggle, salute
+//   - wire arms with gloves, a small blue postal bag with letters, and moves: spin, jump, slide, juggle, salute
 // No antenna (house standard). Shown with the label "Postman · AI agent".
 //
 // MeePostman.mount(canvas, { action }) -> { set(action, { say, think }), pause(), play(), paused, destroy() }
 // MeePostman.ACTIONS lists every action with its cue.
 
 (function (root) {
-  const ACCENT = '#ff5a36', NAVY = '#22356b', NAVY_D = '#101a3a', LEATHER = '#a05a2c', LEATHER_D = '#5e3014', OK = '#2fae5b';
+  const ACCENT = '#ff5a36', NAVY = '#22356b', NAVY_D = '#101a3a', BAG = '#2a55b8', BAG_D = '#12296b', OK = '#2fae5b';
   const W = 240, H = 300, CX = 110, FLOOR = 288;
 
   // action -> mood, arm pose [rightUpper, rightFore, leftUpper, leftFore], hand shapes, default bubble, one-shot length (ms)
@@ -165,27 +165,33 @@
     // strap, over the far shoulder and across the body
     const strap = () => { ctx.beginPath(); ctx.moveTo(84, 150); ctx.quadraticCurveTo(112, 172, 146, 198); };
     ctx.lineCap = 'round';
-    ctx.strokeStyle = LEATHER_D; ctx.lineWidth = 6; strap(); ctx.stroke();
-    ctx.strokeStyle = LEATHER; ctx.lineWidth = 4; strap(); ctx.stroke();
+    ctx.strokeStyle = BAG_D; ctx.lineWidth = 5; strap(); ctx.stroke();
+    ctx.strokeStyle = BAG; ctx.lineWidth = 3.2; strap(); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(85, 148.5); ctx.quadraticCurveTo(112, 170, 146, 196); ctx.stroke();
-    ctx.save(); ctx.translate(146, 198); ctx.rotate(sw);
+    // Rev 1.1 (Logan 09:20Z: "make his postbag smaller, blue and like the usps bags"): a smaller blue canvas
+    // carrier satchel. No postal service's name, eagle or logo is drawn.
+    ctx.save(); ctx.translate(146, 198); ctx.rotate(sw); ctx.scale(0.74, 0.74);
     // letters sticking out of the top
     const rise = s.name === 'deliver' && !still ? Math.abs(Math.sin(t / 300)) * 4 : 0;
     letter(ctx, 4, -8 - rise, 22, -0.18); letter(ctx, 18, -6, 22, 0.14); letter(ctx, 30, -3, 18, 0.3);
     // body of the bag
-    const g = ctx.createLinearGradient(-6, 0, 46, 44); g.addColorStop(0, '#c57a44'); g.addColorStop(0.5, LEATHER); g.addColorStop(1, LEATHER_D);
-    ctx.fillStyle = g; ctx.strokeStyle = '#2e1608'; ctx.lineWidth = 1.6;
+    const g = ctx.createLinearGradient(-6, 0, 46, 44); g.addColorStop(0, '#4f7fd6'); g.addColorStop(0.5, BAG); g.addColorStop(1, BAG_D);
+    ctx.fillStyle = g; ctx.strokeStyle = '#06123a'; ctx.lineWidth = 1.6;
     rr(ctx, -6, -2, 50, 44, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(0,0,0,.22)'; rr(ctx, -6, 30, 50, 12, 6); ctx.fill();          // underside shade
     // flap
-    const f = ctx.createLinearGradient(0, -2, 0, 22); f.addColorStop(0, '#d08a55'); f.addColorStop(1, '#8d4a22');
+    const f = ctx.createLinearGradient(0, -2, 0, 22); f.addColorStop(0, '#5b8be0'); f.addColorStop(1, '#1b3f96');
     ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(-6, 4); ctx.arcTo(-6, -2, 2, -2, 6); ctx.lineTo(38, -2); ctx.arcTo(44, -2, 44, 4, 6); ctx.lineTo(44, 14); ctx.quadraticCurveTo(19, 30, -6, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.setLineDash([2.5, 2.5]); ctx.strokeStyle = 'rgba(255,225,190,.6)'; ctx.lineWidth = 1;
+    ctx.setLineDash([2.5, 2.5]); ctx.strokeStyle = 'rgba(220,232,255,.7)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(-3, 13); ctx.quadraticCurveTo(19, 26, 41, 13); ctx.stroke(); ctx.setLineDash([]);
     // brass buckle and the red postal patch
-    const br = ctx.createLinearGradient(15, 16, 23, 26); br.addColorStop(0, '#fff0b8'); br.addColorStop(1, '#b8851f');
-    ctx.fillStyle = br; rr(ctx, 15, 17, 8, 9, 2); ctx.fill(); ctx.strokeStyle = '#5a3d08'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = ACCENT; rr(ctx, 26, 28, 14, 10, 2); ctx.fill(); letter(ctx, 33, 33, 9, 0);
+    // white patch with a red stripe and a small envelope, and a silver snap on the flap
+    ctx.fillStyle = '#f4f6fb'; rr(ctx, 4, 26, 30, 12, 2); ctx.fill();
+    ctx.fillStyle = ACCENT; ctx.fillRect(4, 35, 30, 3);
+    letter(ctx, 12, 31, 9, 0);
+    ctx.fillStyle = BAG_D; ctx.fillRect(20, 29, 11, 1.6); ctx.fillRect(20, 32, 8, 1.6);
+    const br = ctx.createRadialGradient(18, 17, 0.5, 19, 18, 4); br.addColorStop(0, '#ffffff'); br.addColorStop(1, '#8f98a6');
+    ctx.fillStyle = br; ctx.beginPath(); ctx.arc(19, 18, 3.4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(8, 3, 12, 2.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }

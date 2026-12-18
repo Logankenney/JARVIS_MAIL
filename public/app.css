@@ -110,3 +110,6 @@ dialog label { display: block; font-size: .85rem; color: var(--fg-2); margin: 10
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 .checked { color: var(--ok); font-size: .82rem; margin: 0 0 4px; }
+
+.destroyed { color: var(--bad); border: 1px dashed #5a1f1f; border-radius: var(--r); padding: 14px 18px; margin: 16px 0; }
+.actions .chip { align-self: center; }

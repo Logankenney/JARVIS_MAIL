@@ -64,6 +64,17 @@ high (60+), critical (80+). Thresholds are in one constant (`THRESHOLDS`) and ch
 On fail: the sender address is blocked. The domain is blocked too only when a look-alike or DMARC-fail signal fired, and never
 for shared providers (gmail.com, outlook.com, icloud.com and others). Every later message from a blocked sender scores 100.
 
+## 3a. Spam (a nuisance, not a threat)
+Spam has its own score and never adds to risk. Sales or prize wording 15 each (max 60); all-capitals subject 15; three or more
+! or $ in the subject 10; bulk-mail header 15; eight or more links 10; a sender the owner marked as spam 100; a sender the owner
+has written to minus 40. Safe mail scoring 50 or more goes to Spam. No lockout, no alert.
+
+## 3b. Higher security review, destruction and IP block
+Everything held or locked is reviewed. Confirmed when the engine verdict is fail or the owner pressed Report phish; then the
+content is destroyed (subject, body, links, attachments, headers), a SHA-256 fingerprint and the check names are kept, and the
+sender IP is blocked unless it is private or belongs to a shared provider. Later mail from a blocked IP scores 100. A suspicious
+message is not confirmed and stays whole for the owner. An owner report on a message the engine passed is logged with `miss: true`.
+
 ## 4. Postman
 From the owner's sent mail: most used greeting and sign-off; average sentence length and sentences per message (short writers
 get short drafts); casual or formal (contractions and lower-case starts); exclamation habit; three-word phrases used twice or more;

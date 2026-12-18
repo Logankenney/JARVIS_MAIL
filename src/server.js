@@ -86,7 +86,7 @@ export function createApp({ dataDir = DATA_DIR, demo = process.env.DEMO !== '0',
     return given.length === want.length && crypto.timingSafeEqual(given, want);
   }
 
-  const view = (m) => ({ id: m.id, account: m.account, folder: m.folder, from: m.from, replyTo: m.replyTo, subject: m.subject, date: m.date, preview: String(m.text || '').slice(0, 140), attachments: (m.attachments || []).map(a => ({ name: a.name, type: a.type, size: a.size })), verdict: m.report.verdict, level: m.report.level, scores: m.report.scores });
+  const view = (m) => ({ id: m.id, account: m.account, folder: m.folder, from: m.from, replyTo: m.replyTo, subject: m.subject, date: m.date, preview: String(m.text || '').slice(0, 140), attachments: (m.attachments || []).map(a => ({ name: a.name, type: a.type, size: a.size })), verdict: m.report.verdict, level: m.report.level, scores: m.report.scores, destroyed: Boolean(m.destroyed), destroyedAt: m.destroyedAt, ipBlocked: m.ipBlocked || null });
 
   async function api(req, res, url) {
     const p = url.pathname;
@@ -122,8 +122,9 @@ export function createApp({ dataDir = DATA_DIR, demo = process.env.DEMO !== '0',
       const msg = store.getMessage(m[1]);
       return msg ? send(res, 200, { ...view(msg), text: msg.text, links: msg.links || [], report: msg.report }) : send(res, 404, { error: 'Not found.' });
     }
-    if ((m = p.match(/^\/api\/messages\/([\w-]+)\/(release|lockout)$/)) && method === 'POST') {
-      if (m[2] === 'release') await pipeline.release(m[1]); else await pipeline.lockOut(m[1]);
+    if ((m = p.match(/^\/api\/messages\/([\w-]+)\/(release|lockout|quarantine|phish|spam|notspam)$/)) && method === 'POST') {
+      const act = { release: pipeline.release, lockout: pipeline.lockOut, quarantine: pipeline.quarantine, phish: pipeline.reportPhish, spam: pipeline.markSpam, notspam: pipeline.notSpam }[m[2]];
+      try { await act(m[1]); } catch (e) { return send(res, 400, { error: e.message }); }
       return send(res, 200, { ok: true });
     }
     if ((m = p.match(/^\/api\/postman\/([\w-]+)$/)) && method === 'GET') {

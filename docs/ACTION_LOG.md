@@ -23,3 +23,7 @@ Controlled document **JM-004** · Rev 0 · Every build step, in order. Times UTC
 | JM-A017 | 09:02 | Jarvis records filed | Draft pull request ai-multi-agent-vm #675 (records only, Action Log 73i) |
 | JM-A018 | 09:06 | Logan: Postman "more 3d rendered, more humanistic..."; 09:08 "give him a postal bag" | Postman Rev 1 (D-022, D-023) |
 | JM-A019 | 09:17 | Logan on inbox.png: "do not show this unless one of the security issues is present" | Report hidden on clean mail (D-024) |
+| JM-A020 | 09:18 | Logan: "add a quarantine/ phish button. build a spam folder with your standard permissions" | Quarantine, Report phish, Spam, Not spam; spam score and folder (D-025, D-026) |
+| JM-A021 | 09:19 | Logan: "once quarantined the file will be review by higher security and if deemed, it will be destroyed of all traces, the sender ip will be blocked" | Higher security review, destruction, IP block (D-027 to D-029, C-11, C-12). A demo-data bug found on the way: one look-alike sender had blocked all of example.com; fixed |
+| JM-A022 | 09:20 | Logan: "make his postbag smaller, blue and like the usps bags" | Postman Rev 1.1 (D-030) |
+| JM-A023 | 09:24 | Tests | 21 of 21 pass |
