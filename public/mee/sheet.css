@@ -1,6 +1,6 @@
 body.sheet { padding: 28px; }
 .sheet h1 { font-family: var(--display); font-weight: 400; margin: 0 0 4px; }
-.grid { display: grid; grid-template-columns: repeat(3, 240px); gap: 18px; margin-top: 18px; }
-.cell { border: 1px solid var(--rule); border-radius: 14px; padding: 12px; text-align: center; background: #120806; }
-.cell canvas { width: 200px; height: 250px; }
+.grid { display: grid; grid-template-columns: repeat(5, 220px); gap: 16px; margin-top: 18px; }
+.cell { border: 1px solid var(--rule); border-radius: 14px; padding: 10px; text-align: center; background: radial-gradient(circle at 50% 35%, #1c1210, #0a0605); cursor: pointer; }
+.cell canvas { width: 192px; height: 240px; }
 .cell div { color: var(--fg-2); font-size: .85rem; }

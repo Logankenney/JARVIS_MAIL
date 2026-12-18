@@ -74,6 +74,8 @@ async function openFolder(folder, account = null) {
   const title = account ? (state.accounts.find(a => a.address === account)?.label || account) : FOLDERS.find(f => f.id === folder).label;
   $('#folderTitle').textContent = title;
   await refreshSide();
+  if (folder === 'quarantine') mee?.set('point', { say: 'Held mail. You decide.' });
+  else if (folder === 'locked') mee?.set('alert', { say: 'Locked out for you.' });
   if (folder === 'alerts') return showAlerts();
   if (folder === 'doclog') return showDocLog();
   const list = await api(`/api/messages?folder=${folder}${account ? `&account=${encodeURIComponent(account)}` : ''}`);
@@ -113,7 +115,7 @@ async function openMessage(id) {
   const actions = h('div', { class: 'actions' },
     h('button', { class: 'ghost only-mobile', onclick: () => document.body.classList.remove('reading') }, '← Back'),
     m.folder === 'quarantine' ? h('button', { class: 'ghost', onclick: async () => { await api(`/api/messages/${id}/release`, { method: 'POST' }); openFolder('quarantine'); } }, 'Release to inbox') : null,
-    m.folder !== 'locked' ? h('button', { class: 'danger', onclick: async () => { await api(`/api/messages/${id}/lockout`, { method: 'POST' }); mee?.set('alert'); openFolder(state.folder, state.account); } }, 'Lock out sender') : null);
+    m.folder !== 'locked' ? h('button', { class: 'danger', onclick: async () => { await api(`/api/messages/${id}/lockout`, { method: 'POST' }); mee?.set('alert', { say: 'Locked out.' }); openFolder(state.folder, state.account); } }, 'Lock out sender') : null);
 
   body.replaceChildren(...[
     actions,
@@ -122,13 +124,16 @@ async function openMessage(id) {
       h('span', {}, h('strong', {}, m.from?.name || ''), ` <${m.from?.address}>`),
       m.replyTo ? h('span', {}, `Reply-To: ${m.replyTo}`) : null,
       h('span', {}, `to ${m.account}`), h('span', {}, new Date(m.date).toLocaleString())),
-    riskPanel(m.report),
+    // The report is shown only when a security issue is present (Logan 2026-12-18 09:17Z); clean mail gets one quiet line.
+    m.report.verdict !== 'clean' || m.report.signals.some(x => x.points >= 10) ? riskPanel(m.report) : h('p', { class: 'checked' }, '✓ Checked in quarantine. No security issues.'),
     held ? h('p', { class: 'muted' }, 'Links are switched off and attachments cannot be opened while a message is held.') : null,
     h('div', { class: `r-text${held ? ' held' : ''}` }, m.text || ''),
     m.attachments.length ? h('div', {}, m.attachments.map(a => h('span', { class: 'attach' }, '📎 ', a.name, h('span', { class: 'muted' }, ` ${Math.round((a.size || 0) / 1024)} KB`)))) : null,
     !held && m.links.length ? h('div', { class: 'muted' }, 'Links: ', m.links.map(l => h('span', { class: 'attach', title: l.href }, new URL(l.href).hostname))) : null,
     held ? null : await postmanPanel(m)].filter(Boolean));
-  mee?.set(m.verdict === 'fail' ? 'alert' : m.verdict === 'suspicious' ? 'think' : 'idle');
+  if (m.verdict === 'fail') mee?.set('alert', { say: 'Blocked. Sender is locked out.' });
+  else if (m.verdict === 'suspicious') mee?.set('think', { think: 'This one looks off. Held for you.' });
+  else { mee?.set('idea'); setTimeout(() => { if (state.selected === id) mee?.set('speak', { say: 'I drafted a reply your way.' }); }, 1400); }
 }
 
 async function postmanPanel(m) {
@@ -139,13 +144,13 @@ async function postmanPanel(m) {
   const panel = h('section', { class: 'postman', 'aria-label': 'Postman suggestions' },
     h('h4', {}, 'Postman suggests'),
     h('p', { class: 'basis' }, `Postman is an AI agent. He learned your voice from ${out.basis.samples} sent messages (greeting "${out.basis.greeting}", sign-off "${out.basis.signoff}"${out.basis.direction.length ? `, you usually ${out.basis.direction[0]}` : ''}). He only drafts; you decide and send.`),
-    h('div', { class: 'drafts' }, out.drafts.map(d => h('button', { onclick: () => { box.value = d.text; picked = d; mee?.set('deliver'); api('/api/postman/feedback', { method: 'POST', body: JSON.stringify({ messageId: m.id, action: 'picked', intent: d.intent }) }); } }, d.label))),
+    h('div', { class: 'drafts' }, out.drafts.map(d => h('button', { onclick: () => { box.value = d.text; picked = d; mee?.set('deliver', { say: `${d.label}: ready to edit.` }); api('/api/postman/feedback', { method: 'POST', body: JSON.stringify({ messageId: m.id, action: 'picked', intent: d.intent }) }); } }, d.label))),
     box,
     h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: async () => {
       if (!box.value.trim()) return;
       await api('/api/send', { method: 'POST', body: JSON.stringify({ to: m.from.address, subject: `Re: ${m.subject}`, text: box.value, from: m.account, inReplyTo: m.id }) });
       if (picked) api('/api/postman/feedback', { method: 'POST', body: JSON.stringify({ messageId: m.id, action: 'sent', intent: picked.intent, edited: box.value !== picked.text }) });
-      box.value = ''; mee?.set('done');
+      box.value = ''; mee?.set('thumb', { say: 'Sent. I learned from that.' });
     } }, 'Send reply')));
   return panel;
 }
@@ -196,7 +201,7 @@ function composeDialog() {
   const err = h('p', { class: 'muted' });
   d.append(h('h3', {}, 'Write'), h('label', {}, 'From'), from, h('label', {}, 'To'), to, h('label', {}, 'Subject'), subj, h('label', {}, 'Message'), text, err,
     h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: async () => {
-      try { await api('/api/send', { method: 'POST', body: JSON.stringify({ from: from.value, to: to.value, subject: subj.value, text: text.value }) }); d.close(); mee?.set('done'); }
+      try { await api('/api/send', { method: 'POST', body: JSON.stringify({ from: from.value, to: to.value, subject: subj.value, text: text.value }) }); d.close(); mee?.set('salute', { say: 'Sent.' }); }
       catch (e) { err.textContent = e.message; }
     } }, 'Send'), h('button', { class: 'ghost', onclick: () => d.close() }, 'Cancel')));
   d.showModal();
@@ -208,7 +213,7 @@ function init() {
   $('#menuBtn').addEventListener('click', () => $('#side').classList.toggle('open'));
   let t; $('#search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { state.query = e.target.value; openFolder(state.folder, state.account); }, 200); });
   const pause = $('#pauseMee');
-  const startMee = () => { if (window.MeePostman) { mee = window.MeePostman.mount($('#postman'), { action: 'wave' }); if (mee.paused) { pause.textContent = 'Play'; pause.setAttribute('aria-pressed', 'true'); } } };
+  const startMee = () => { if (window.MeePostman) { mee = window.MeePostman.mount($('#postman'), { action: 'wave', words: { say: "Hello! I'm Postman, an AI agent." } }); if (mee.paused) { pause.textContent = 'Play'; pause.setAttribute('aria-pressed', 'true'); } } };
   if (window.MeePostman) startMee(); else window.addEventListener('load', startMee);
   pause.addEventListener('click', () => { if (!mee) return; if (mee.paused) { mee.play(); pause.textContent = 'Pause'; pause.setAttribute('aria-pressed', 'false'); } else { mee.pause(); pause.textContent = 'Play'; pause.setAttribute('aria-pressed', 'true'); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

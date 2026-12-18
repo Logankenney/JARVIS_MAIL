@@ -20,3 +20,6 @@ Controlled document **JM-004** · Rev 0 · Every build step, in order. Times UTC
 | JM-A014 | 08:52 | Document control set written (JM-001 to JM-014) | This log |
 | JM-A015 | 08:55 | Jarvis Ai Mail page prepared on mentisveritas | Draft pull request MentasVeritas #55: page and sitemap entry; menu listing comes from Jarvis (MV-025) |
 | JM-A016 | 08:57 | Logan: "the github repo is JARVIS_MAIL" | Repository attached; Rev 0 pushed to `main` |
+| JM-A017 | 09:02 | Jarvis records filed | Draft pull request ai-multi-agent-vm #675 (records only, Action Log 73i) |
+| JM-A018 | 09:06 | Logan: Postman "more 3d rendered, more humanistic..."; 09:08 "give him a postal bag" | Postman Rev 1 (D-022, D-023) |
+| JM-A019 | 09:17 | Logan on inbox.png: "do not show this unless one of the security issues is present" | Report hidden on clean mail (D-024) |

@@ -1,9 +1,11 @@
 window.addEventListener('load', () => {
   const grid = document.getElementById('grid');
-  [['wave', 'Hello'], ['idle', 'Rest'], ['think', 'Checking a message'], ['deliver', 'Drafting your reply'], ['alert', 'Blocked a threat'], ['done', 'Sent']].forEach(([a, label]) => {
-    const cell = document.createElement('div'); cell.className = 'cell';
-    const c = document.createElement('canvas'); const t = document.createElement('div'); t.textContent = `${a} · ${label}`;
+  const still = new URLSearchParams(location.search).has('still');
+  Object.entries(window.MeePostman.ACTIONS).forEach(([name, a]) => {
+    const cell = document.createElement('button'); cell.className = 'cell'; cell.type = 'button';
+    const c = document.createElement('canvas'); const t = document.createElement('div'); t.textContent = `${name} · ${a.cue}`;
     cell.append(c, t); grid.append(cell);
-    const m = window.MeePostman.mount(c, { action: a }); m.set(a);
+    const m = window.MeePostman.mount(c, { action: name, hold: true, still });
+    cell.addEventListener('click', () => m.set(name)); // click to replay a move
   });
 });

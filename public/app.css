@@ -45,7 +45,7 @@ a { color: var(--accent); }
 .icon-btn { background: none; border: 0; font-size: 1.3rem; padding: 4px 8px; }
 
 .postman-card { margin-top: auto; padding: 12px 8px 4px; border-top: 1px solid var(--rule); text-align: center; }
-.postman-card canvas { width: 120px; height: 150px; }
+.postman-card canvas { width: 200px; height: 250px; }
 .mee-label { font-size: .75rem; color: var(--fg-2); letter-spacing: .04em; }
 
 .list { border-right: 1px solid var(--rule); overflow: auto; }
@@ -108,3 +108,5 @@ dialog label { display: block; font-size: .85rem; color: var(--fg-2); margin: 10
   .search { width: 40vw; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.checked { color: var(--ok); font-size: .82rem; margin: 0 0 4px; }
