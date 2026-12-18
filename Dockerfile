@@ -1,5 +1,5 @@
 # Jarvis Mail · small, non-root image. No npm packages are installed: the app has no dependencies.
-FROM node:22-alpine
+FROM node:25-alpine
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787 DATA_DIR=/data DEMO=0
 WORKDIR /app
 COPY package.json ./
