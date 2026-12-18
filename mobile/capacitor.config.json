@@ -1,0 +1,8 @@
+{
+  "appId": "com.mentisveritas.jarvismail",
+  "appName": "Jarvis Mail",
+  "webDir": "../public",
+  "server": { "androidScheme": "https", "cleartext": false },
+  "ios": { "contentInset": "always", "limitsNavigationsToAppBoundDomains": true },
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
+}

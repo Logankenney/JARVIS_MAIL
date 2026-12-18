@@ -1,0 +1,7 @@
+.git
+var
+node_modules
+.env
+mobile
+docs
+test

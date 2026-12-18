@@ -1,0 +1,21 @@
+# Render Blueprint. Review the plan in the Render dashboard before it applies; nothing deploys from this file alone.
+services:
+  - type: web
+    name: jarvis-mail
+    runtime: docker
+    plan: starter
+    autoDeploy: false
+    healthCheckPath: /api/health
+    disk:
+      name: jarvis-mail-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: JARVIS_MAIL_TOKEN
+        generateValue: true
+      - key: DEMO
+        value: "1"
+      - key: JARVIS_WEBHOOK_URL
+        sync: false
+      - key: JARVIS_WEBHOOK_SECRET
+        sync: false

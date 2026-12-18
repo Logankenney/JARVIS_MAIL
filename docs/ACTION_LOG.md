@@ -1,0 +1,20 @@
+# Action log
+
+Controlled document **JM-004** · Rev 0 · Every build step, in order. Times UTC, 2026-12-18.
+
+| No. | Time | Step | Result |
+|---|---|---|---|
+| JM-A001 | 08:36 | Logan's brief received (JM-001 section 1, verbatim) | Thread "Build Jarvis Mail secure inbox" opened |
+| JM-A002 | 08:37 | Read project memory (empty) and Logan's local Jarvis repository, read-only: README, TRAINING_PROTOCOL, DATABASE, Mee Agents README and Rova profile, EMAIL.md, products README, PS-002 | Protocols mapped; saved to project memory |
+| JM-A003 | 08:37 | Logan: "make every part of it easy simple and robust" | Became D-001, D-002 and lesson product-jm-001 |
+| JM-A004 | 08:37 | Logan: Mee "looks like the old office talking paper clip" | Became D-014, C-02, C-03 |
+| JM-A005 | 08:38 | MentasVeritas repository attached to the project | For the Jarvis Ai Mail page |
+| JM-A006 | 08:39 | Tried to create the GitHub repository | Refused: this session cannot create repositories. Logan asked to create empty `Jarvis-Mail` (D-016) |
+| JM-A007 | 08:40 | Built quarantine engine and signals (`src/engine/`) | 3 scores, verdict, lockout, reasons |
+| JM-A008 | 08:41 | Built intake pipeline, store, hash-chained document log, notifier | Fail -> lockout -> alert -> sent; every step logged |
+| JM-A009 | 08:42 | Built Postman style learner and suggester; provider registry for many accounts | Drafts in owner's voice; refuses held mail |
+| JM-A010 | 08:43 | Built server with strict headers, token, rate limit; app UI; Postman drawing; PWA | Runs with no dependencies |
+| JM-A011 | 08:45 | Tests written and run | 16 of 16 pass (one look-alike fix made on the way: paypa1-secure.com was missed, now caught) |
+| JM-A012 | 08:46 | Screenshots at desktop and phone width, reference sheet | Fixed a "null" text bug and a closed-eyes still frame |
+| JM-A013 | 08:50 | Deployment: Dockerfile, render.yaml, CI, CodeQL, Dependabot, CODEOWNERS, licence, Capacitor config | Ready |
+| JM-A014 | 08:52 | Document control set written (JM-001 to JM-014) | This log |

@@ -1,0 +1,12 @@
+node_modules/
+var/
+*.tmp
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+.DS_Store
+mobile/ios/
+mobile/android/

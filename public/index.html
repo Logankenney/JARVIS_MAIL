@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jarvis Mail</title>
+<meta name="description" content="Jarvis Mail: one calm inbox for every account, with every message checked in quarantine first.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="/app.css">
+<script src="/mee/postman.js" defer></script>
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<header class="top">
+  <button class="icon-btn only-mobile" id="menuBtn" aria-label="Open folders">☰</button>
+  <a class="brand" href="/" aria-label="Jarvis Mail home">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 9l12 9 12-9" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span>Jarvis Mail</span>
+  </a>
+  <div class="shield" id="shield" role="status" aria-live="polite">Checking…</div>
+  <input class="search" id="search" type="search" placeholder="Search mail" aria-label="Search mail">
+</header>
+
+<div class="layout">
+  <nav class="side" id="side" aria-label="Folders and accounts">
+    <button class="primary wide" id="composeBtn">Write</button>
+    <ul class="folders" id="folders"></ul>
+    <h3>Accounts</h3>
+    <ul class="accounts" id="accounts"></ul>
+    <button class="ghost wide" id="addAccountBtn">+ Add account</button>
+    <div class="postman-card">
+      <canvas id="postman" width="160" height="200" aria-label="Postman, the Jarvis Mail Mee agent: a paperclip in a postman's cap"></canvas>
+      <div class="mee-label">Postman · AI agent</div>
+      <button class="link" id="pauseMee" aria-pressed="false">Pause</button>
+    </div>
+  </nav>
+
+  <section class="list" id="list" aria-label="Messages">
+    <div class="list-head"><h2 id="folderTitle">Inbox</h2><span class="muted" id="listCount"></span></div>
+    <ul id="messages"></ul>
+  </section>
+
+  <section class="reader" id="reader" aria-label="Message">
+    <div class="empty" id="readerEmpty">
+      <p>Pick a message.</p>
+      <p class="muted">Everything you see here has been checked in quarantine first.</p>
+    </div>
+    <article id="readerBody" hidden></article>
+  </section>
+</div>
+
+<dialog id="dialog"></dialog>
+</body>
+</html>

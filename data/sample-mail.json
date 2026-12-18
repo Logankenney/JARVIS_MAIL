@@ -1,0 +1,223 @@
+{
+  "_note": "Demo data only. Every address here is made up (example.com, example.org and look-alike domains built for testing).",
+  "accounts": [
+    {
+      "address": "owner.personal@gmail.com",
+      "provider": "gmail",
+      "label": "Personal",
+      "color": "#ff6a3d"
+    },
+    {
+      "address": "owner.side@gmail.com",
+      "provider": "gmail",
+      "label": "Side projects",
+      "color": "#7fa6e0"
+    },
+    {
+      "address": "owner@northwind-build.example.com",
+      "provider": "imap",
+      "label": "Northwind Build",
+      "color": "#9be15d"
+    }
+  ],
+  "vips": [
+    {
+      "name": "Dana Whitfield",
+      "address": "dana.whitfield@northwind-build.example.com"
+    }
+  ],
+  "contacts": [
+    "sam.ortiz@example.org",
+    "dana.whitfield@northwind-build.example.com",
+    "priya@example.com"
+  ],
+  "sent": [
+    {
+      "to": "sam.ortiz@example.org",
+      "text": "hey Sam,\n\nsounds good, i'm on it. let's lock the schedule by friday and keep it simple.\n\nthanks,\nLogan"
+    },
+    {
+      "to": "priya@example.com",
+      "text": "hey Priya,\n\nlove this direction. can we keep the layout simple and robust? i'll review the draft tonight.\n\nthanks,\nLogan"
+    },
+    {
+      "to": "dana.whitfield@northwind-build.example.com",
+      "text": "hey Dana,\n\ngot it. can we jump on a quick call tomorrow? i want to make sure we keep it simple and robust.\n\nthanks,\nLogan"
+    },
+    {
+      "to": "sam.ortiz@example.org",
+      "text": "hey Sam,\n\nperfect, go ahead. send me the final when it's ready.\n\nthanks,\nLogan"
+    }
+  ],
+  "inbound": [
+    {
+      "id": "m-1001",
+      "account": "owner.personal@gmail.com",
+      "from": {
+        "name": "Sam Ortiz",
+        "address": "sam.ortiz@example.org"
+      },
+      "subject": "Site walk Thursday?",
+      "date": "2026-12-18T07:12:00Z",
+      "headers": {
+        "authentication-results": "mx.google.com; spf=pass; dkim=pass; dmarc=pass"
+      },
+      "text": "Hi Logan,\n\nAre you free for the site walk Thursday at 9? I can bring the updated drawings.\n\nSam",
+      "attachments": []
+    },
+    {
+      "id": "m-1002",
+      "account": "owner@northwind-build.example.com",
+      "from": {
+        "name": "Priya Raman",
+        "address": "priya@example.com"
+      },
+      "subject": "Draft brand board attached",
+      "date": "2026-12-18T06:40:00Z",
+      "headers": {
+        "authentication-results": "mx.example.com; spf=pass; dkim=pass; dmarc=pass"
+      },
+      "text": "Hey Logan,\n\nAttached is the draft brand board for review. Could you send notes by Friday?\n\nPriya",
+      "attachments": [
+        {
+          "name": "brand-board-v2.pdf",
+          "type": "application/pdf",
+          "size": 284000
+        }
+      ]
+    },
+    {
+      "id": "m-1003",
+      "account": "owner.side@gmail.com",
+      "from": {
+        "name": "PayPal Service",
+        "address": "service@paypa1-secure.com"
+      },
+      "subject": "Your account will be suspended within 24 hours",
+      "date": "2026-12-18T05:55:00Z",
+      "headers": {
+        "authentication-results": "mx.google.com; spf=softfail; dkim=none; dmarc=fail"
+      },
+      "text": "We noticed unusual activity. Verify your account immediately or it will be closed. Sign in to confirm your identity.",
+      "links": [
+        {
+          "text": "https://www.paypal.com/signin",
+          "href": "http://paypa1-secure.com/login"
+        }
+      ],
+      "attachments": []
+    },
+    {
+      "id": "m-1004",
+      "account": "owner@northwind-build.example.com",
+      "from": {
+        "name": "Dana Whitfield",
+        "address": "dana.whitfield.ceo@gmail.com"
+      },
+      "replyTo": "dana.payments@protonmail.com",
+      "subject": "Quick favor - confidential",
+      "date": "2026-12-18T05:20:00Z",
+      "headers": {
+        "authentication-results": "mx.example.com; spf=pass; dkim=pass; dmarc=pass"
+      },
+      "text": "Are you available? I need a wire transfer sent today to a new vendor. Keep this confidential, I'm in meetings. New account details below.",
+      "attachments": []
+    },
+    {
+      "id": "m-1005",
+      "account": "owner.personal@gmail.com",
+      "from": {
+        "name": "Shipping Notice",
+        "address": "notice@parcel-tracking.example.net"
+      },
+      "subject": "Delivery failed - invoice attached",
+      "date": "2026-12-18T04:02:00Z",
+      "headers": {
+        "authentication-results": "mx.google.com; spf=pass; dkim=none; dmarc=none"
+      },
+      "text": "We could not deliver your package. Open the attached invoice to reschedule.",
+      "attachments": [
+        {
+          "name": "invoice_8812.pdf.html",
+          "type": "application/pdf",
+          "size": 9100
+        },
+        {
+          "name": "label.zip",
+          "type": "application/zip",
+          "size": 120000,
+          "encrypted": true
+        }
+      ]
+    },
+    {
+      "id": "m-1006",
+      "account": "owner.side@gmail.com",
+      "from": {
+        "name": "Design Weekly",
+        "address": "news@designweekly.example.com"
+      },
+      "subject": "This week: 12 calm interfaces",
+      "date": "2026-12-17T22:15:00Z",
+      "headers": {
+        "authentication-results": "mx.google.com; spf=pass; dkim=pass; dmarc=pass"
+      },
+      "text": "A short list of calm, simple interfaces we liked this week. Read online at the link below.",
+      "links": [
+        {
+          "text": "Read online",
+          "href": "https://bit.ly/3calm12"
+        }
+      ],
+      "attachments": []
+    },
+    {
+      "id": "m-1007",
+      "account": "owner@northwind-build.example.com",
+      "from": {
+        "name": "IT Helpdesk",
+        "address": "helpdesk@northwind-bui1d.example.com"
+      },
+      "subject": "Password reset required",
+      "date": "2026-12-17T20:44:00Z",
+      "headers": {
+        "authentication-results": "mx.example.com; spf=fail; dkim=fail; dmarc=fail"
+      },
+      "text": "Your password expires today. Reset your password here to keep access.",
+      "links": [
+        {
+          "text": "Reset password",
+          "href": "https://xn--northwnd-build-7kb.example.com/reset"
+        }
+      ],
+      "attachments": [
+        {
+          "name": "PasswordTool.exe",
+          "type": "application/octet-stream",
+          "size": 450000
+        }
+      ]
+    },
+    {
+      "id": "m-1008",
+      "account": "owner@northwind-build.example.com",
+      "from": {
+        "name": "Harbor Supply Co",
+        "address": "billing@harborsupply.example.net"
+      },
+      "subject": "Updated quote for January order",
+      "date": "2026-12-18T03:30:00Z",
+      "headers": {
+        "authentication-results": "mx.example.com; spf=pass; dkim=pass; dmarc=pass"
+      },
+      "text": "Hello,\n\nPlease see the updated quote, invoice attached. Enable editing to view the pricing table.\n\nHarbor Supply",
+      "attachments": [
+        {
+          "name": "Quote_Jan.docm",
+          "type": "application/vnd.ms-word.document.macroEnabled.12",
+          "size": 64000
+        }
+      ]
+    }
+  ]
+}
